@@ -597,6 +597,22 @@ select option{background:var(--bg-2); color:var(--txt);}
   display:flex;
   flex-direction:column;
 }
+.admin-sidebar{
+  position:fixed;
+  left:0;
+  top:calc(var(--topbar-h) + var(--safe-t));
+  bottom:0;
+  width:250px;
+  flex:0 0 250px;
+  background:linear-gradient(180deg, var(--side-bg-2) 0%, var(--side-bg) 100%);
+  color:#fff;
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding-top:40px;
+  z-index:180;
+}
 .admin-main-scroll{
   flex:1 1 auto;
   overflow-y:auto;
