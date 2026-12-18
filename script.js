@@ -12,7 +12,8 @@ const STORE = {
   settings: 'gpf_settings_v1',
   prices: 'gpf_pitch_prices_v1',
   seeded: 'gpf_seeded_v1',
-  adminAuth: 'gpf_admin_auth_v1'
+  adminAuth: 'gpf_admin_auth_v1',
+  session: 'gpf_session_v1'
 };
 
 const ADMIN_USER = 'admin';
@@ -50,7 +51,7 @@ const TURFS = [
     categories:['5-a-side','Football','Top Rated'],
     amenities:[
       { icon:'light', label:'LED Floodlights', labelAr:'إضاءة ليد' },
-      { icon:'pitch', label:'5-a-side', labelAr:'خماسي' },
+      { icon:'pitch', label:'Small-Sided Football Pitch', labelAr:'ملعب خماسي' },
       { icon:'car', label:'Parking', labelAr:'موقف' }
     ],
     img:'https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=900&q=75'
@@ -72,7 +73,7 @@ const TURFS = [
 
 const FILTERS = [
   { id:'all', en:'All', ar:'الكل' },
-  { id:'5-a-side', en:'5-a-side', ar:'خماسي' },
+  { id:'5-a-side', en:'Small-Sided Football Pitch', ar:'ملعب خماسي' },
   { id:'7-a-side', en:'7-a-side', ar:'سباعي' },
   { id:'Football', en:'Football', ar:'كرة قدم' },
   { id:'Futsal', en:'Futsal', ar:'فوتسال' },
@@ -174,13 +175,13 @@ const state = {
   activeFilter:'all',
   favorites:new Set(),
   bookingPageStep:'select',
-  pageTurfId:'t1'
+  pageTurfId:'t1',
+  adminPage:'overview'
 };
 
 function getSettings(){ return load(STORE.settings, { open:8, close:22, adminPhone:'+20 100 000 0000' }); }
 function saveSettings(s){ save(STORE.settings, s); }
 function getPitchPrice(turf){ const prices = load(STORE.prices, {}); return Number(prices[turf.id] ?? turf.price); }
-function setPitchPrice(id, price){ const prices = load(STORE.prices, {}); prices[id] = Number(price); save(STORE.prices, prices); }
 
 function pad(n){ return String(n).padStart(2,'0'); }
 function fmtISO(d){ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
@@ -221,6 +222,11 @@ function findCustomerByPhone(phone){
   return getCustomers().find(c => c.phone.replace(/\s/g,'') === phone.replace(/\s/g,''));
 }
 
+/* SESSION — remember user */
+function hasSession(){ return !!getCurrentCustomer() && load(STORE.session, false) === true; }
+function setSession(on){ save(STORE.session, !!on); }
+function clearSession(){ setCurrentCid(null); setSession(false); }
+
 function getBookings(){ return load(STORE.bookings, []); }
 function setBookings(b){ save(STORE.bookings, b); }
 function myBookings(){ const c = getCurrentCustomer(); if(!c) return []; return getBookings().filter(b => b.customerId === c.id); }
@@ -253,9 +259,7 @@ function seedData(){
   localStorage.setItem(STORE.seeded, '1');
 }
 
-/* ============================================================
-   TOAST
-   ============================================================ */
+/* TOAST */
 let toastTimer = null;
 function toast(msg, isErr){
   const el = document.getElementById('toast');
@@ -268,9 +272,7 @@ function toast(msg, isErr){
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-/* ============================================================
-   AVAILABILITY
-   ============================================================ */
+/* AVAILABILITY */
 function isSlotBlocked(dateISO, start, end, turfIdOverride){
   const dow = dayOfWeekISO(dateISO);
   const bookings = getBookings();
@@ -294,9 +296,7 @@ function availableSlots(dateISO, duration){
   return list;
 }
 
-/* ============================================================
-   ONBOARDING
-   ============================================================ */
+/* ONBOARDING */
 function openOnboard(mode){
   const el = document.getElementById('onboard');
   el.classList.add('open');
@@ -389,7 +389,7 @@ function renderProfileSetup(el){
         <i class="fa-solid fa-camera"></i>
         <span>${isAr()?'اختر صورة':'Choose photo'}</span>
       </label>
-      <input type="file" id="setupPhoto" accept="image/*" class="hide">
+      <input type="file" id="setupPhoto" accept="image/png,image/jpeg,image/jpg,image/webp" class="hide">
       <button class="btn btn-primary btn-block" id="setupContinue">${t('continueBtn')}</button>
       <button class="btn btn-ghost btn-block mt-8" id="setupSkip">${isAr()?'تخطي الآن':'Skip for now'}</button>
     </div>
@@ -408,15 +408,14 @@ function renderProfileSetup(el){
   };
   const finish = () => {
     if(c && preview.dataset.photo){ c.photo = preview.dataset.photo; saveCustomer(c); }
+    setSession(true);
     closeOnboard(); bootApp();
   };
   el.querySelector('#setupContinue').onclick = finish;
   el.querySelector('#setupSkip').onclick = finish;
 }
 
-/* ============================================================
-   LANGUAGE / GREETING
-   ============================================================ */
+/* LANGUAGE / GREETING */
 function updateGreeting(){
   const c = getCurrentCustomer();
   const firstName = c && c.name ? c.name.trim().split(/\s+/)[0] : (isAr()?'كابتن':'Player');
@@ -425,47 +424,67 @@ function updateGreeting(){
   const av = document.getElementById('homeAvatarBtn');
   if(c && c.photo) av.innerHTML = `<img src="${c.photo}" alt="avatar" />`;
   else av.textContent = firstName.charAt(0).toUpperCase();
+  // top avatar
+  const top = document.getElementById('topProfileBtn');
+  if(top){
+    if(c && c.photo) top.innerHTML = `<img src="${c.photo}" alt="avatar" />`;
+    else top.textContent = firstName.charAt(0).toUpperCase();
+  }
+  // dropdown header
+  const pdA = document.getElementById('pdAvatar');
+  if(pdA){
+    if(c && c.photo) pdA.innerHTML = `<img src="${c.photo}" alt="avatar" />`;
+    else pdA.textContent = firstName.charAt(0).toUpperCase();
+  }
+  const pdN = document.getElementById('pdName'); if(pdN) pdN.textContent = c ? c.name : 'Guest Player';
+  const pdP = document.getElementById('pdPhone'); if(pdP) pdP.textContent = c ? c.phone : '+20 100 000 0000';
+  const pn = document.getElementById('profileName'); if(pn && c) pn.textContent = c.name;
+  const pp = document.getElementById('profilePhone'); if(pp && c) pp.textContent = c.phone;
+  const pav = document.getElementById('profileAvatar');
+  if(pav && c){
+    if(c.photo) pav.innerHTML = `<img src="${c.photo}" alt="avatar" /><div class="avatar-edit" id="avatarEditBtn"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg></div>`;
+    else pav.innerHTML = `${c.name.charAt(0).toUpperCase()}<div class="avatar-edit" id="avatarEditBtn"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg></div>`;
+  }
 }
 
 function applyLanguage(){
   document.documentElement.lang = isAr() ? 'ar' : 'en';
   document.body.style.fontFamily = isAr() ? "var(--font-ar), var(--font)" : "var(--font)";
-  document.getElementById('splashTitle').innerHTML = t('splashTitle');
-  document.querySelector('.splash-sub').textContent = t('splashSub');
-  document.querySelector('.splash-foot').textContent = t('splashFoot');
-  document.getElementById('brandName').innerHTML = t('brandName');
-  document.getElementById('promoTag').textContent = t('promoTag');
-  document.getElementById('promoTitle').textContent = t('promoTitle');
-  document.getElementById('promoSub').textContent = t('promoSub');
-  document.getElementById('searchInput').placeholder = t('searchPlaceholder');
-  document.getElementById('locText').textContent = t('location');
-  document.getElementById('nearbyTitle').textContent = t('nearby');
-  document.getElementById('bookingsTitle').innerHTML = t('bookingsTitle');
+  const set = (id, prop, val) => { const el = document.getElementById(id); if(el) el[prop] = val; };
+  set('splashTitle', 'innerHTML', t('splashTitle'));
+  document.querySelector('.splash-sub') && (document.querySelector('.splash-sub').textContent = t('splashSub'));
+  document.querySelector('.splash-foot') && (document.querySelector('.splash-foot').textContent = t('splashFoot'));
+  set('brandName', 'innerHTML', t('brandName'));
+  set('promoTag', 'textContent', t('promoTag'));
+  set('promoTitle', 'textContent', t('promoTitle'));
+  set('promoSub', 'textContent', t('promoSub'));
+  const si = document.getElementById('searchInput'); if(si) si.placeholder = t('searchPlaceholder');
+  set('locText', 'textContent', t('location'));
+  set('nearbyTitle', 'textContent', t('nearby'));
+  set('bookingsTitle', 'innerHTML', t('bookingsTitle'));
   document.querySelectorAll('[data-bt]').forEach(b => b.textContent = t(b.dataset.bt));
-  document.getElementById('notifTitle').innerHTML = t('notifTitle');
-  document.getElementById('clearNotifs').textContent = t('clearAll');
-  document.getElementById('statTotalLabel').textContent = t('statTotalLabel');
-  document.getElementById('statPermLabel').textContent = t('statPermLabel');
-  document.getElementById('statActiveLabel').textContent = t('statActiveLabel');
-  document.getElementById('menuBookings').textContent = t('menuBookings');
-  document.getElementById('menuNotifs').textContent = t('menuNotifs');
-  document.getElementById('menuEdit').textContent = t('menuEdit');
-  document.getElementById('menuLanguage').textContent = t('menuLanguage');
-  document.getElementById('menuLangValue').textContent = isAr() ? 'العربية' : 'EN';
-  document.getElementById('menuAdmin').textContent = t('menuAdmin');
-  document.getElementById('menuLogout').textContent = t('menuLogout');
-  document.getElementById('navHome').textContent = t('navHome');
-  document.getElementById('navBookings').textContent = t('navBookings');
-  document.getElementById('navNotifs').textContent = t('navNotifs');
-  document.getElementById('navProfile').textContent = t('navProfile');
-  document.getElementById('bpTitle').textContent = t('bookTurf');
-  document.getElementById('bpSub').textContent = t('selectOptions');
+  set('notifTitle', 'innerHTML', t('notifTitle'));
+  set('clearNotifs', 'textContent', t('clearAll'));
+  set('statTotalLabel', 'textContent', t('statTotalLabel'));
+  set('statPermLabel', 'textContent', t('statPermLabel'));
+  set('statActiveLabel', 'textContent', t('statActiveLabel'));
+  set('menuBookings', 'textContent', t('menuBookings'));
+  set('menuNotifs', 'textContent', t('menuNotifs'));
+  set('menuEdit', 'textContent', t('menuEdit'));
+  set('menuLanguage', 'textContent', t('menuLanguage'));
+  set('menuLangValue', 'textContent', isAr() ? 'العربية' : 'EN');
+  set('menuAdmin', 'textContent', t('menuAdmin'));
+  set('menuLogout', 'textContent', t('menuLogout'));
+  set('navHome', 'textContent', t('navHome'));
+  set('navBookings', 'textContent', t('navBookings'));
+  set('navNotifs', 'textContent', t('navNotifs'));
+  set('navProfile', 'textContent', t('navProfile'));
+  set('bpTitle', 'textContent', t('bookTurf'));
+  set('bpSub', 'textContent', t('selectOptions'));
   renderFilters(); updateGreeting();
 }
 
-/* ============================================================
-   HOME
-   ============================================================ */
+/* HOME */
 function renderFilters(){
   const strip = document.getElementById('filterStrip'); if(!strip) return;
   strip.innerHTML = FILTERS.map(f => `<button class="filter-pill ${state.activeFilter===f.id?'on':''}" data-filter="${f.id}">${isAr()?f.ar:f.en}</button>`).join('');
@@ -475,7 +494,7 @@ function renderFilters(){
 }
 
 function renderDateStrip(){
-  const strip = document.getElementById('dateStrip');
+  const strip = document.getElementById('dateStrip'); if(!strip) return;
   const today = new Date(); today.setHours(0,0,0,0);
   strip.innerHTML = '';
   for(let i=0;i<15;i++){
@@ -491,15 +510,16 @@ function renderDateStrip(){
     strip.appendChild(chip);
   }
   const sel = parseISO(state.selectedDate);
-  document.getElementById('monthLabel').textContent = `${monthName(sel.getMonth())} ${sel.getFullYear()}`;
-  document.getElementById('dayCountLabel').textContent = dateLabel(state.selectedDate);
+  const ml = document.getElementById('monthLabel'); if(ml) ml.textContent = `${monthName(sel.getMonth())} ${sel.getFullYear()}`;
+  const dl = document.getElementById('dayCountLabel'); if(dl) dl.textContent = dateLabel(state.selectedDate);
 }
 
 function renderTurfs(){
-  const wrap = document.getElementById('turfList');
+  const wrap = document.getElementById('turfList'); if(!wrap) return;
   const q = state.search.toLowerCase().trim();
   const list = TURFS.filter(tf => {
-    const nm = (isAr()?tf.nameAr:tf.name) + ' ' + (isAr()?tf.tagAr:tf.tag);
+    const catLabels = tf.categories.map(c => { const f = FILTERS.find(x => x.id === c); return f ? (isAr()?f.ar:f.en) : c; }).join(' ');
+    const nm = (isAr()?tf.nameAr:tf.name) + ' ' + (isAr()?tf.tagAr:tf.tag) + ' ' + catLabels;
     return (!q || nm.toLowerCase().includes(q)) && (state.activeFilter === 'all' || tf.categories.includes(state.activeFilter));
   });
   document.getElementById('turfCount').textContent = `${list.length} ${t('venues')}`;
@@ -550,9 +570,7 @@ function renderTurfs(){
   });
 }
 
-/* ============================================================
-   BOOKING PAGE (skeleton — extend with your full step UI)
-   ============================================================ */
+/* BOOKING PAGE */
 function openBookingPage(turfId){
   state.pageTurfId = turfId;
   state.bookingPageStep = 'select';
@@ -601,15 +619,393 @@ function renderBookingBody(){
   body.querySelectorAll('[data-slot]').forEach(b => {
     b.onclick = () => { state.selectedTime = b.dataset.slot; renderBookingBody(); };
   });
+  const cont = body.querySelector('#bpContinue');
+  if(cont) cont.onclick = () => {
+    if(!state.selectedTime){ toast('Select a time slot first', true); return; }
+    const c = getCurrentCustomer();
+    if(!c){ closeBookingPage(); openOnboard('language'); return; }
+    const tfx = TURFS.find(x => x.id === state.pageTurfId) || TURFS[0];
+    const dur = state.duration;
+    const [h,m] = state.selectedTime.split(':').map(Number);
+    const end = fromMin(h*60 + m + dur*60);
+    const price = getPitchPrice(tfx) * dur;
+    const booking = {
+      id:'b_'+Date.now()+'_'+Math.floor(Math.random()*9999),
+      ref: makeRef(),
+      customerId: c.id,
+      turfId: tfx.id,
+      turfName: (isAr()?tfx.nameAr:tfx.name) + ' ' + (isAr()?tfx.tagAr:tfx.tag),
+      customer: c.name,
+      phone: c.phone,
+      date: state.selectedDate,
+      day: dayName(dayOfWeekISO(state.selectedDate)),
+      start: state.selectedTime,
+      end,
+      duration: dur,
+      type:'onetime',
+      recurringDay:null,
+      status:'PENDING',
+      createdAt: Date.now(),
+      price
+    };
+    const list = getBookings(); list.unshift(booking); setBookings(list);
+    pushNotif(c.id, 'Booking request sent', `Your booking ${booking.ref} for ${booking.date} ${booking.start}–${booking.end} is pending approval.`);
+    closeBookingPage();
+    App.nav('bookings');
+    toast(t('bookingSent'));
+  };
 }
 
-/* ============================================================
-   ADMIN GATE — username admin / password manu123
-   ============================================================ */
+/* MY BOOKINGS + NOTIFS (user side) */
+function renderMyBookings(){
+  const el = document.getElementById('bookingsList'); if(!el) return;
+  let list = myBookings();
+  if(state.bookingsTab === 'permanent') list = list.filter(b => b.type === 'permanent');
+  else if(state.bookingsTab === 'onetime') list = list.filter(b => b.type === 'onetime');
+  else if(state.bookingsTab === 'pending') list = list.filter(b => b.status === 'PENDING');
+  if(!list.length){ el.innerHTML = `<div class="empty-note">${isAr()?'لا توجد حجوزات بعد.':'No bookings yet.'}</div>`; return; }
+  el.innerHTML = list.map(b => `
+    <div class="booking-card">
+      <div class="booking-top">
+        <div>
+          <div class="booking-title">${escapeHTML(b.turfName)}</div>
+          <div class="booking-ref">${b.ref}</div>
+        </div>
+        <span class="pill ${b.status === 'PENDING' ? 'pending' : b.status === 'ACTIVE PERMANENT' ? 'active' : b.status === 'REJECTED' ? 'rejected' : 'booked'}">${b.status}</span>
+      </div>
+      <div class="ticket-divider"></div>
+      <div class="booking-lines">
+        <div class="bline"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><b>${b.date}</b> · ${b.start}–${b.end}</div>
+        <div class="bline"><svg viewBox="0 0 24 24"><path d="M12 2 4 9c0 6 8 13 8 13s8-7 8-13l-8-7Z"/></svg>${escapeHTML(b.turfName)}</div>
+        <div class="bline"><svg viewBox="0 0 24 24"><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18"/></svg>${b.duration} ${b.duration===1?'hour':'hours'} · <b>${b.price} EGP</b></div>
+      </div>
+      ${b.type === 'permanent' ? `<div class="recurring-tag">Every ${b.day}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderMyNotifs(){
+  const el = document.getElementById('notifList'); if(!el) return;
+  const list = myNotifs();
+  if(!list.length){ el.innerHTML = `<div class="empty-note">${isAr()?'لا توجد إشعارات.':'No notifications.'}</div>`; return; }
+  el.innerHTML = list.map(n => `
+    <div class="notif ${n.read ? '' : 'unread'}">
+      <div style="flex:1; min-width:0;">
+        <div style="font-weight:800; font-size:13.5px;">${escapeHTML(n.title)}</div>
+        <div style="font-size:12.5px; color:var(--txt-2); margin-top:4px; line-height:1.5;">${escapeHTML(n.body)}</div>
+        <div style="font-size:10.5px; color:var(--txt-3); margin-top:6px;">${new Date(n.time).toLocaleString()}</div>
+      </div>
+    </div>
+  `).join('');
+  const all = getNotifs(); let changed = false;
+  const c = getCurrentCustomer();
+  all.forEach(n => { if(!n.read && c && n.customerId === c.id){ n.read = true; changed = true; } });
+  if(changed){ setNotifs(all); renderBadges(); }
+}
+
+/* ADMIN — router + pages */
+const ADMIN_PAGES = {
+  overview: 'at-overview',
+  pending: 'at-pending',
+  permanent: 'at-permanent',
+  onetime: 'at-onetime',
+  customers: 'at-customers',
+  notifications: 'at-notifications',
+  prices: 'at-prices',
+  walkin: 'at-walkin',
+  settings: 'at-settings'
+};
+
+function adminNav(page){
+  if(!ADMIN_PAGES[page]) page = 'overview';
+  state.adminPage = page;
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('admin-visible'));
+  document.querySelectorAll('.admin-side-link').forEach(l => l.classList.remove('active'));
+  const target = document.getElementById(ADMIN_PAGES[page]);
+  if(target) target.classList.add('admin-visible');
+  const link = document.querySelector(`.admin-side-link[data-admin-page="${page}"]`);
+  if(link) link.classList.add('active');
+  const stats = document.getElementById('adminStatsRow');
+  if(stats) stats.style.display = (page === 'overview') ? '' : 'none';
+  renderAdminPage(page);
+  closeAdminSidebar();
+}
+
+function closeAdminSidebar(){
+  const sb = document.getElementById('adminSidebar');
+  if(sb) sb.classList.remove('menu-open');
+  const ov = document.getElementById('adminSideOverlay');
+  if(ov) ov.classList.remove('open');
+}
+
+function renderAdminPage(page){
+  switch(page){
+    case 'overview': renderAdminOverview(); break;
+    case 'pending': renderAdminBookings('PENDING'); break;
+    case 'permanent': renderAdminBookings('permanent'); break;
+    case 'onetime': renderAdminBookings('onetime'); break;
+    case 'customers': renderAdminCustomers(); break;
+    case 'notifications': renderAdminNotifications(); break;
+    case 'prices': renderAdminPrices(); break;
+    case 'walkin': renderAdminWalkIn(); break;
+    case 'settings': renderAdminSettings(); break;
+  }
+}
+
+function renderAdminOverview(){
+  const bookings = getBookings();
+  const customers = getCustomers();
+  const el = document.getElementById('at-overview'); if(!el) return;
+  el.innerHTML = `
+    <div class="admin-card">
+      <div class="sec-title">Recent activity</div>
+      ${bookings.length ? bookings.slice(0,8).map(b => `
+        <div class="bline" style="padding:6px 0;">
+          <b>${b.ref}</b> — ${escapeHTML(b.customer || '—')} · ${b.date} ${b.start}–${b.end}
+          <span class="pill ${b.status === 'PENDING' ? 'pending' : b.status === 'ACTIVE PERMANENT' ? 'active' : b.status === 'REJECTED' ? 'rejected' : 'booked'}" style="margin-left:auto;">${b.status}</span>
+        </div>
+      `).join('') : '<div class="empty-note">No activity yet.</div>'}
+    </div>
+    <div class="admin-card">
+      <div class="sec-title">Quick stats</div>
+      <div class="ov-grid">
+        <div class="ov-card amber"><div><div class="k">Customers</div><div class="v">${customers.length}</div></div></div>
+        <div class="ov-card sky"><div><div class="k">Total bookings</div><div class="v">${bookings.length}</div></div></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderAdminBookings(mode){
+  let list = getBookings();
+  let title = '';
+  let id = '';
+  if(mode === 'PENDING'){ list = list.filter(b => b.status === 'PENDING'); title = 'Pending bookings'; id = 'at-pending'; }
+  else if(mode === 'permanent'){ list = list.filter(b => b.type === 'permanent'); title = 'Permanent bookings'; id = 'at-permanent'; }
+  else if(mode === 'onetime'){ list = list.filter(b => b.type === 'onetime'); title = 'One-time bookings'; id = 'at-onetime'; }
+  const el = document.getElementById(id); if(!el) return;
+  el.innerHTML = `
+    <div class="admin-card">
+      <div class="sec-title">${title}</div>
+      ${list.length ? list.map(b => `
+        <div class="booking-card" style="margin-bottom:12px;">
+          <div class="booking-top">
+            <div>
+              <div class="booking-title">${escapeHTML(b.turfName || b.turfId)}</div>
+              <div class="booking-ref">${b.ref} · ${escapeHTML(b.customer||'')} · ${escapeHTML(b.phone||'')}</div>
+            </div>
+            <span class="pill ${b.status === 'PENDING' ? 'pending' : b.status === 'ACTIVE PERMANENT' ? 'active' : b.status === 'REJECTED' ? 'rejected' : 'booked'}">${b.status}</span>
+          </div>
+          <div class="ticket-divider"></div>
+          <div class="booking-lines">
+            <div class="bline"><b>${b.date}</b> · ${b.start}–${b.end}</div>
+            <div class="bline">${b.duration} ${b.duration===1?'hour':'hours'} · <b>${b.price} EGP</b></div>
+          </div>
+          ${b.status === 'PENDING' ? `
+            <div class="booking-actions">
+              <button class="btn btn-primary btn-sm" onclick="adminApprove('${b.id}')"><i class="fa-solid fa-check"></i> Approve</button>
+              <button class="btn btn-red btn-sm" onclick="adminReject('${b.id}')"><i class="fa-solid fa-xmark"></i> Reject</button>
+            </div>` : `
+            <div class="booking-actions">
+              <button class="btn btn-red btn-sm" onclick="adminCancel('${b.id}')">Cancel</button>
+            </div>`}
+        </div>
+      `).join('') : '<div class="empty-note">No bookings in this category.</div>'}
+    </div>
+  `;
+}
+
+function adminApprove(id){
+  const list = getBookings(); const b = list.find(x => x.id === id); if(!b) return;
+  b.status = b.type === 'permanent' ? 'ACTIVE PERMANENT' : 'BOOKED';
+  setBookings(list);
+  if(b.customerId) pushNotif(b.customerId, 'Booking approved', `Your booking ${b.ref} has been approved.`);
+  renderAdminPage(state.adminPage); renderAdmin();
+  toast(t('approved'));
+}
+function adminReject(id){
+  const list = getBookings(); const b = list.find(x => x.id === id); if(!b) return;
+  b.status = 'REJECTED';
+  setBookings(list);
+  if(b.customerId) pushNotif(b.customerId, 'Booking rejected', `Your booking ${b.ref} was rejected.`);
+  renderAdminPage(state.adminPage); renderAdmin();
+  toast(t('rejected'));
+}
+function adminCancel(id){
+  const list = getBookings(); const b = list.find(x => x.id === id); if(!b) return;
+  b.status = 'CANCELLED';
+  setBookings(list);
+  renderAdminPage(state.adminPage); renderAdmin();
+  toast('Cancelled');
+}
+
+function renderAdminCustomers(){
+  const el = document.getElementById('at-customers'); if(!el) return;
+  const customers = getCustomers();
+  const bookings = getBookings();
+  el.innerHTML = `
+    <div class="admin-card">
+      <div class="sec-title">Registered customers</div>
+      ${customers.length ? `
+        <table class="admin-table">
+          <thead><tr><th>Name</th><th>Phone</th><th>Bookings</th><th>Joined</th></tr></thead>
+          <tbody>
+            ${customers.map(c => {
+              const count = bookings.filter(b => b.customerId === c.id).length;
+              return `<tr><td><b>${escapeHTML(c.name)}</b></td><td>${escapeHTML(c.phone)}</td><td>${count}</td><td>${new Date(c.createdAt).toLocaleDateString()}</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>` : '<div class="empty-note">No customers yet.</div>'}
+    </div>
+  `;
+}
+
+function renderAdminNotifications(){
+  const el = document.getElementById('at-notifications'); if(!el) return;
+  const list = getNotifs();
+  el.innerHTML = `
+    <div class="admin-card">
+      <div class="sec-title">All notifications</div>
+      ${list.length ? list.map(n => `
+        <div class="notif ${n.read ? '' : 'unread'}" style="margin-bottom:10px;">
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:800; font-size:13.5px;">${escapeHTML(n.title)}</div>
+            <div style="font-size:12.5px; color:var(--txt-2); margin-top:4px;">${escapeHTML(n.body)}</div>
+            <div style="font-size:10.5px; color:var(--txt-3); margin-top:6px;">${new Date(n.time).toLocaleString()}</div>
+          </div>
+          ${n.read ? '' : `<button class="btn btn-ghost btn-sm" onclick="markNotifRead('${n.id}')">Mark read</button>`}
+        </div>
+      `).join('') : '<div class="empty-note">No notifications.</div>'}
+    </div>
+  `;
+}
+function markNotifRead(id){
+  const list = getNotifs(); const n = list.find(x => x.id === id); if(!n) return;
+  n.read = true; setNotifs(list); renderAdminPage('notifications'); renderBadges();
+}
+
+function renderAdminPrices(){
+  const el = document.getElementById('at-prices'); if(!el) return;
+  const prices = load(STORE.prices, {});
+  el.innerHTML = `
+    <div class="admin-card">
+      <div class="sec-title">Pitch prices (EGP/hr)</div>
+      ${TURFS.map(tf => `
+        <div class="setting-box">
+          <label>${tf.name} — ${tf.nameAr}</label>
+          <input type="number" min="0" value="${prices[tf.id] ?? tf.price}" data-price="${tf.id}" />
+        </div>
+      `).join('')}
+      <button class="btn btn-primary btn-block" id="savePricesBtn">Save Prices</button>
+    </div>
+  `;
+  const btn = document.getElementById('savePricesBtn');
+  btn.onclick = () => {
+    const p = load(STORE.prices, {});
+    el.querySelectorAll('[data-price]').forEach(inp => { p[inp.dataset.price] = Number(inp.value); });
+    save(STORE.prices, p);
+    toast(t('settingsSaved'));
+    renderTurfs();
+  };
+}
+
+function renderAdminWalkIn(){
+  const el = document.getElementById('at-walkin'); if(!el) return;
+  el.innerHTML = `
+    <div class="admin-card">
+      <div class="sec-title">Walk-in booking</div>
+      <div class="field"><label>Customer name</label><input type="text" id="wiName" placeholder="e.g. Ahmed Mohamed" /></div>
+      <div class="field"><label>Phone</label><input type="tel" id="wiPhone" placeholder="+20 100 000 0000" /></div>
+      <div class="field"><label>Pitch</label>
+        <select id="wiTurf">
+          ${TURFS.map(tf => `<option value="${tf.id}">${tf.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Date</label><input type="date" id="wiDate" value="${state.selectedDate || fmtISO(new Date())}" /></div>
+      <div class="settings-grid">
+        <div class="field"><label>Start</label><input type="time" id="wiStart" value="18:00" /></div>
+        <div class="field"><label>Hours</label><input type="number" id="wiDur" min="1" max="4" value="1" /></div>
+      </div>
+      <button class="btn btn-primary btn-block mt-8" id="wiSubmit">Create booking</button>
+    </div>
+  `;
+  document.getElementById('wiSubmit').onclick = () => {
+    const name = document.getElementById('wiName').value.trim();
+    const phone = document.getElementById('wiPhone').value.trim();
+    if(name.length < 2 || phone.length < 6){ toast('Name and phone required', true); return; }
+    const turfId = document.getElementById('wiTurf').value;
+    const date = document.getElementById('wiDate').value;
+    const start = document.getElementById('wiStart').value;
+    const dur = Math.max(1, Number(document.getElementById('wiDur').value) || 1);
+    const [h,m] = start.split(':').map(Number);
+    const end = fromMin(h*60 + m + dur*60);
+    const tf = TURFS.find(x => x.id === turfId) || TURFS[0];
+    const price = getPitchPrice(tf) * dur;
+    const booking = {
+      id:'b_'+Date.now()+'_'+Math.floor(Math.random()*9999),
+      ref: makeRef(),
+      customerId: null,
+      turfId: tf.id,
+      turfName: tf.name,
+      customer: name,
+      phone,
+      date,
+      day: dayName(dayOfWeekISO(date)),
+      start,
+      end,
+      duration: dur,
+      type:'onetime',
+      recurringDay:null,
+      status:'BOOKED',
+      createdAt: Date.now(),
+      price
+    };
+    const list = getBookings(); list.unshift(booking); setBookings(list);
+    renderAdmin(); renderAdminPage('walkin');
+    toast('Walk-in booking created');
+  };
+}
+
+function renderAdminSettings(){
+  const el = document.getElementById('at-settings'); if(!el) return;
+  const s = getSettings();
+  const hours = Array.from({length:24}, (_,i) => i);
+  el.innerHTML = `
+    <div class="admin-card">
+      <div class="sec-title">Operating hours</div>
+      <div class="settings-grid">
+        <div class="setting-box">
+          <label>Opening</label>
+          <select id="setOpen">${hours.map(h => `<option value="${h}" ${h===s.open?'selected':''}>${pad(h)}:00</option>`).join('')}</select>
+        </div>
+        <div class="setting-box">
+          <label>Closing</label>
+          <select id="setClose">${hours.map(h => `<option value="${h}" ${h===s.close?'selected':''}>${pad(h)}:00</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="setting-box">
+        <label>Admin phone</label>
+        <input type="tel" id="setPhone" value="${escapeHTML(s.adminPhone || '')}" />
+      </div>
+      <button class="btn btn-primary btn-block mt-16" id="saveSettingsBtn">Save Settings</button>
+    </div>
+  `;
+  document.getElementById('saveSettingsBtn').onclick = () => {
+    const next = {
+      open: Number(document.getElementById('setOpen').value),
+      close: Number(document.getElementById('setClose').value),
+      adminPhone: document.getElementById('setPhone').value.trim()
+    };
+    saveSettings(next);
+    toast(t('settingsSaved'));
+  };
+}
+
+/* ADMIN GATE */
 function openAdminGate(){
   document.getElementById('adminGate').classList.add('open');
-  document.getElementById('gateUser').value = '';
-  document.getElementById('gatePass').value = '';
+  const u = document.getElementById('gateUser'); if(u) u.value = '';
+  const p = document.getElementById('gatePass'); if(p) p.value = '';
 }
 function closeAdminGate(){ document.getElementById('adminGate').classList.remove('open'); }
 
@@ -635,9 +1031,42 @@ function exitAdminMode(){
   App.nav('home');
 }
 
-/* ============================================================
-   NAV
-   ============================================================ */
+/* PROFILE DROPDOWN */
+function openProfileDropdown(){
+  const dd = document.getElementById('profileDropdown');
+  if(!dd) return;
+  dd.classList.add('open');
+  dd.setAttribute('aria-hidden','false');
+}
+function closeProfileDropdown(){
+  const dd = document.getElementById('profileDropdown');
+  if(!dd) return;
+  dd.classList.remove('open');
+  dd.setAttribute('aria-hidden','true');
+}
+function toggleProfileDropdown(){
+  const dd = document.getElementById('profileDropdown');
+  if(!dd) return;
+  dd.classList.contains('open') ? closeProfileDropdown() : openProfileDropdown();
+}
+
+function handleProfilePhoto(file){
+  if(!file) return;
+  const allowed = ['image/png','image/jpeg','image/jpg','image/webp'];
+  if(!allowed.includes(file.type)){ toast('Unsupported image type', true); return; }
+  const r = new FileReader();
+  r.onload = e => {
+    const c = getCurrentCustomer();
+    if(!c){ toast('Please register first', true); return; }
+    c.photo = e.target.result;
+    saveCustomer(c);
+    updateGreeting();
+    toast('Photo updated');
+  };
+  r.readAsDataURL(file);
+}
+
+/* NAV */
 const App = {
   nav(view){
     state.view = view;
@@ -647,41 +1076,40 @@ const App = {
       profile:'view-profile', admin:'view-admin'
     };
     const el = document.getElementById(map[view]); if(el) el.classList.add('active');
+    // bottom nav
     document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.nav === view));
-    if(view === 'admin') renderAdmin();
+    // side nav
+    document.querySelectorAll('.side-nav-item').forEach(n => n.classList.toggle('active', n.dataset.nav === view));
+    if(view === 'admin'){ renderAdmin(); adminNav(state.adminPage || 'overview'); }
+    if(view === 'bookings') renderMyBookings();
+    if(view === 'notifications') renderMyNotifs();
+    closeProfileDropdown();
+    window.scrollTo({top:0, behavior:'smooth'});
   }
 };
 
-/* ============================================================
-   ADMIN RENDER (skeleton — extend with full logic if you have it)
-   ============================================================ */
 function renderAdmin(){
   const bookings = getBookings();
-  document.getElementById('ovPending').textContent = bookings.filter(b => b.status === 'PENDING').length;
-  document.getElementById('ovBooked').textContent = bookings.filter(b => b.status === 'BOOKED').length;
-  document.getElementById('ovPerm').textContent = bookings.filter(b => b.type === 'permanent' && b.status === 'ACTIVE PERMANENT').length;
-  document.getElementById('ovRejected').textContent = bookings.filter(b => b.status === 'REJECTED').length;
+  const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  set('ovPending', bookings.filter(b => b.status === 'PENDING').length);
+  set('ovBooked', bookings.filter(b => b.status === 'BOOKED').length);
+  set('ovPerm', bookings.filter(b => b.type === 'permanent' && b.status === 'ACTIVE PERMANENT').length);
+  set('ovRejected', bookings.filter(b => b.status === 'REJECTED').length);
 }
 
-/* ============================================================
-   BADGES
-   ============================================================ */
+/* BADGES */
 function renderBadges(){
   const n = unreadCount();
   const bell = document.getElementById('bellBadge');
   const nav = document.getElementById('navBadge');
+  const side = document.getElementById('sideBadge');
   if(bell){ bell.textContent = n; bell.classList.toggle('hide', n === 0); }
   if(nav){ nav.textContent = n; nav.classList.toggle('hide', n === 0); }
+  if(side){ side.textContent = n; side.classList.toggle('hide', n === 0); }
 }
 
-/* ============================================================
-   BOOT
-   ============================================================ */
+/* BOOT */
 function bootApp(){
-  if(!document.getElementById('adminAuthCheck')){
-    const c = document.createElement('input'); c.type = 'hidden'; c.id = 'adminAuthCheck';
-    document.body.appendChild(c);
-  }
   const sel = state.selectedDate || fmtISO(new Date());
   state.selectedDate = sel;
   renderDateStrip();
@@ -691,76 +1119,198 @@ function bootApp(){
   updateGreeting();
   const c = getCurrentCustomer();
   if(c){
-    document.getElementById('profileName').textContent = c.name;
-    document.getElementById('profilePhone').textContent = c.phone;
-    const av = document.getElementById('profileAvatar');
-    if(c.photo) av.innerHTML = `<img src="${c.photo}" alt="avatar" />`;
-    else av.textContent = c.name.charAt(0).toUpperCase();
     const bks = myBookings();
-    document.getElementById('statTotal').textContent = bks.length;
-    document.getElementById('statPerm').textContent = bks.filter(b => b.type === 'permanent').length;
-    document.getElementById('statActive').textContent = bks.filter(b => b.status === 'ACTIVE PERMANENT' || b.status === 'BOOKED').length;
+    const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+    set('statTotal', bks.length);
+    set('statPerm', bks.filter(b => b.type === 'permanent').length);
+    set('statActive', bks.filter(b => b.status === 'ACTIVE PERMANENT' || b.status === 'BOOKED').length);
   }
   const auth = load(STORE.adminAuth, null);
   if(auth && auth.ok) document.body.classList.add('admin-mode');
   renderAdmin();
 }
 
-/* ============================================================
-   WIRE UP
-   ============================================================ */
+/* CONFIRM MODAL */
+function openConfirm(){
+  const m = document.getElementById('confirmModal');
+  if(!m) return;
+  m.classList.add('open');
+  m.setAttribute('aria-hidden','false');
+}
+function closeConfirm(){
+  const m = document.getElementById('confirmModal');
+  if(!m) return;
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden','true');
+}
+
+function doLogout(){
+  clearSession();
+  closeConfirm();
+  closeProfileDropdown();
+  // Re-render onboarding
+  const onb = document.getElementById('onboard');
+  if(onb){ onb.classList.add('open'); renderLanguageChoice(onb); }
+  toast(t('loggedOut'));
+}
+
+/* WIRE UP */
 document.addEventListener('DOMContentLoaded', () => {
   seedData();
   LANG = load(STORE.lang, 'en') || 'en';
   applyLanguage();
 
-  // splash
+  // inject mobile overlay for sidebar
+  const sb = document.getElementById('adminSidebar');
+  if(sb){
+    const ov = document.createElement('div');
+    ov.className = 'admin-sidebar-overlay';
+    ov.id = 'adminSideOverlay';
+    document.body.appendChild(ov);
+    ov.onclick = closeAdminSidebar;
+  }
+
+  // splash + remember user
   setTimeout(() => {
-    document.getElementById('splash').classList.add('hide');
-    const c = getCurrentCustomer();
-    if(!c) openOnboard('language');
-    else bootApp();
+    const sp = document.getElementById('splash'); if(sp) sp.classList.add('hide');
+    if(hasSession()){
+      bootApp();
+    } else {
+      const c = getCurrentCustomer();
+      if(c){ setSession(true); bootApp(); }
+      else openOnboard('language');
+    }
   }, 1600);
 
-  // nav items
+  // Bottom nav
   document.querySelectorAll('.nav-item').forEach(n => {
     n.onclick = () => App.nav(n.dataset.nav);
   });
+  // Side nav (desktop)
+  document.querySelectorAll('.side-nav-item').forEach(n => {
+    n.onclick = () => App.nav(n.dataset.nav);
+  });
+
   // tabs on bookings
   document.querySelectorAll('[data-bt]').forEach(b => {
     b.onclick = () => {
       document.querySelectorAll('[data-bt]').forEach(x => x.classList.remove('on'));
       b.classList.add('on');
       state.bookingsTab = b.dataset.bt;
-      // renderBookings() — extend with your full renderer
+      renderMyBookings();
     };
   });
+
   // search
   const si = document.getElementById('searchInput');
   if(si) si.oninput = () => { state.search = si.value; renderTurfs(); };
-  // avatar top
+
+  // profile: top avatar opens dropdown
+  const topBtn = document.getElementById('topProfileBtn');
+  if(topBtn) topBtn.onclick = (e) => { e.stopPropagation(); toggleProfileDropdown(); };
+  // home greeting avatar → nav to profile view
   const ha = document.getElementById('homeAvatarBtn');
   if(ha) ha.onclick = () => App.nav('profile');
+
+  // dropdown photo button
+  const pdPhoto = document.getElementById('pdPhotoBtn');
+  const pdInput = document.getElementById('pdPhotoInput');
+  if(pdPhoto && pdInput){
+    pdPhoto.onclick = () => pdInput.click();
+    pdInput.onchange = () => { handleProfilePhoto(pdInput.files && pdInput.files[0]); pdInput.value = ''; };
+  }
+  // dropdown actions
+  const pdMy = document.getElementById('pdMyProfile');
+  if(pdMy) pdMy.onclick = () => { closeProfileDropdown(); App.nav('profile'); };
+  const pdEdit = document.getElementById('pdEditProfile');
+  if(pdEdit) pdEdit.onclick = () => { closeProfileDropdown(); App.nav('profile'); setTimeout(() => { const e = document.getElementById('menuEditProfile'); if(e) e.click(); }, 80); };
+  const pdLogout = document.getElementById('pdLogout');
+  if(pdLogout) pdLogout.onclick = () => { closeProfileDropdown(); openConfirm(); };
+
+  // profile view avatar edit
+  const avEdit = document.getElementById('avatarEditBtn');
+  const avInput = document.getElementById('avatarInput');
+  if(avEdit && avInput){
+    avEdit.onclick = () => avInput.click();
+    avInput.onchange = () => { handleProfilePhoto(avInput.files && avInput.files[0]); avInput.value = ''; };
+  }
+  // profile view logout
+  const profileLogout = document.getElementById('profileLogoutBtn');
+  if(profileLogout) profileLogout.onclick = () => openConfirm();
+  // profile view edit profile (inline rename)
+  const mep = document.getElementById('menuEditProfile');
+  if(mep) mep.onclick = () => {
+    const c = getCurrentCustomer(); if(!c){ openOnboard('language'); return; }
+    const n = prompt('Full name', c.name); if(n === null) return;
+    const p = prompt('Phone', c.phone); if(p === null) return;
+    if(n.trim().length < 2 || p.trim().length < 6){ toast('Invalid name or phone', true); return; }
+    c.name = n.trim(); c.phone = p.trim(); saveCustomer(c);
+    updateGreeting(); toast(t('profileSaved'));
+  };
+  // profile language
+  const ml = document.getElementById('menuLang');
+  if(ml) ml.onclick = () => {
+    LANG = LANG === 'ar' ? 'en' : 'ar';
+    save(STORE.lang, LANG);
+    applyLanguage();
+  };
+
+  // confirm modal buttons
+  const cc = document.getElementById('confirmCancel'); if(cc) cc.onclick = closeConfirm;
+  const co = document.getElementById('confirmOk'); if(co) co.onclick = doLogout;
+  const cm = document.getElementById('confirmModal');
+  if(cm) cm.onclick = (e) => { if(e.target === cm) closeConfirm(); };
+
   // admin open from top + profile
   const aq = document.getElementById('adminQuick');
   if(aq) aq.onclick = openAdminGate;
   const pb = document.getElementById('profileAdminBtn');
   if(pb) pb.onclick = openAdminGate;
   // admin gate
-  document.getElementById('gateLogin').onclick = tryAdminLogin;
-  document.getElementById('gateCancel').onclick = closeAdminGate;
-  const al = document.getElementById('adminLogout');
-  if(al) al.onclick = exitAdminMode;
-  const asl = document.getElementById('adminSideLogout');
-  if(asl) asl.onclick = exitAdminMode;
+  const gl = document.getElementById('gateLogin'); if(gl) gl.onclick = tryAdminLogin;
+  const gc = document.getElementById('gateCancel'); if(gc) gc.onclick = closeAdminGate;
+  const al = document.getElementById('adminLogout'); if(al) al.onclick = exitAdminMode;
+  const asl = document.getElementById('adminSideLogout'); if(asl) asl.onclick = exitAdminMode;
 
   // booking page back
-  document.getElementById('bpBack').onclick = closeBookingPage;
+  const bp = document.getElementById('bpBack'); if(bp) bp.onclick = closeBookingPage;
 
-  // hamburger (single, header)
+  // ADMIN SIDEBAR LINK WIRING
+  document.querySelectorAll('.admin-side-link[data-admin-page]').forEach(link => {
+    link.onclick = () => adminNav(link.dataset.adminPage);
+  });
+
+  // HAMBURGER (mobile)
   const h = document.getElementById('headerAdminMenuToggle');
-  if(h) h.onclick = () => {
-    const ws = document.getElementById('adminWorkspace');
-    if(ws) ws.classList.toggle('menu-open');
+  if(h) h.onclick = (e) => {
+    e.stopPropagation();
+    const sb = document.getElementById('adminSidebar');
+    const ov = document.getElementById('adminSideOverlay');
+    if(sb) sb.classList.add('menu-open');
+    if(ov) ov.classList.add('open');
   };
+
+  // X close button
+  const xc = document.getElementById('adminSideClose');
+  if(xc) xc.onclick = closeAdminSidebar;
+
+  // Click outside sidebar (mobile) to close
+  document.addEventListener('click', (e) => {
+    const sb = document.getElementById('adminSidebar');
+    const toggle = document.getElementById('headerAdminMenuToggle');
+    if(!sb || !sb.classList.contains('menu-open')) return;
+    if(sb.contains(e.target)) return;
+    if(toggle && toggle.contains(e.target)) return;
+    closeAdminSidebar();
+  });
+
+  // Click outside profile dropdown to close
+  document.addEventListener('click', (e) => {
+    const dd = document.getElementById('profileDropdown');
+    const btn = document.getElementById('topProfileBtn');
+    if(!dd || !dd.classList.contains('open')) return;
+    if(dd.contains(e.target)) return;
+    if(btn && btn.contains(e.target)) return;
+    closeProfileDropdown();
+  });
 });
