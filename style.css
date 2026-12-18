@@ -8,12 +8,12 @@
   --red-light:#ff6b6b;
   --red-bright:#ff5252;
   --red-dim:rgba(229,57,53,.15);
-  --red-glow:rgba(229,57,53,.45);
+  --red-glow:rgba(244, 122, 120, 0.45);
   --red-glow-soft:rgba(229,57,53,.22);
 
   /* Soft sidebar maroon */
-  --side-bg:#6b0f0f;
-  --side-bg-2:#7a1414;
+  --side-bg:#972c2c;
+  --side-bg-2:#9e2626;
   --side-hover:rgba(255,255,255,.08);
   --side-active:#c79a2e;
   --side-active-2:#b08820;
