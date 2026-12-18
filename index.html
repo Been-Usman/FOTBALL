@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#1a0f08" />
+<title>MARACANA ARENA — Egypt</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">
+    <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1a0f08" stroke-width="1.7"/><path d="m12 6.5 3.4 2.5-1.3 4h-4.2l-1.3-4L12 6.5Z" fill="#1a0f08"/><path d="M12 3v3.5M4 9l4 2.5M20 9l-4 2.5M7.5 20l1.5-4M16.5 20 15 16" stroke="#1a0f08" stroke-width="1.4" stroke-linecap="round"/></svg>
+  </div>
+  <div class="splash-title" id="splashTitle">MARACANA <em>ARENA</em></div>
+  <div class="splash-sub">EGYPT</div>
+  <div class="splash-loader"></div>
+  <div class="splash-foot">Loading your pitch…</div>
+</div>
+
+<!-- ONBOARD -->
+<div id="onboard"></div>
+
+<!-- APP -->
+<div id="app">
+  <header class="topbar">
+    <button class="header-menu-toggle" id="headerAdminMenuToggle" aria-label="Open admin sidebar" title="Menu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1a0f08" stroke-width="1.7"/><path d="m12 6.5 3.4 2.5-1.3 4h-4.2l-1.3-4L12 6.5Z" fill="#1a0f08"/></svg>
+      </div>
+      <div style="min-width:0;">
+        <div class="brand-name" id="brandName">MARACANA <em>ARENA</em></div>
+        <div class="brand-sub">EGYPT</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="bellTop" title="Notifications">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="badge-dot hide" id="bellBadge">0</span>
+      </button>
+      <button class="icon-btn" id="adminQuick" title="Admin Dashboard">
+        <svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <section class="view active" id="view-home">
+    <div class="greeting-row">
+      <div class="greeting-copy">
+        <div class="g-kicker" id="greetingKicker">Instant Pitch Booking</div>
+        <h1 id="homeTitle">Ready to play? <span>Book</span></h1>
+      </div>
+      <button class="greeting-avatar" id="homeAvatarBtn" title="Profile">G</button>
+    </div>
+    <div class="promo-banner">
+      <div style="min-width:0; position:relative; z-index:2;">
+        <div class="promo-tag" id="promoTag">MARACANA ARENA</div>
+        <div class="promo-title" id="promoTitle">Book your time now</div>
+        <div class="promo-sub" id="promoSub">Premium football pitches. Choose your pitch and reserve your time.</div>
+      </div>
+      <div class="promo-icon">
+        <svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+      </div>
+    </div>
+    <div class="search-row">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="searchInput" placeholder="Search pitch, area..." />
+      </div>
+      <div class="location-pill">
+        <svg class="egypt-flag" viewBox="0 0 36 24"><rect width="36" height="8" fill="#CE1126"/><rect y="8" width="36" height="8" fill="#fff"/><rect y="16" width="36" height="8" fill="#000"/><circle cx="18" cy="12" r="2.2" fill="#C09300"/></svg>
+        <span id="locText">Egypt</span>
+      </div>
+    </div>
+    <div class="filter-strip" id="filterStrip"></div>
+    <div class="date-strip-head">
+      <b id="monthLabel">December 2026</b>
+      <span id="dayCountLabel">Select a day</span>
+    </div>
+    <div class="date-strip" id="dateStrip"></div>
+    <div class="sec-head">
+      <div class="sec-title" id="nearbyTitle">Nearby Turfs</div>
+      <div class="sec-sub" id="turfCount">0 venues</div>
+    </div>
+    <div id="turfList"></div>
+  </section>
+
+  <!-- BOOKINGS -->
+  <section class="view" id="view-bookings">
+    <h1 class="hero-title" id="bookingsTitle">My <span>Bookings</span></h1>
+    <div class="tabs">
+      <button class="tab on" data-bt="all">All</button>
+      <button class="tab" data-bt="permanent">Permanent</button>
+      <button class="tab" data-bt="onetime">One-Time</button>
+      <button class="tab" data-bt="pending">Pending</button>
+    </div>
+    <div id="bookingsList"></div>
+  </section>
+
+  <!-- NOTIFICATIONS -->
+  <section class="view" id="view-notifications">
+    <div class="row-between" style="margin-bottom:16px;">
+      <h1 class="hero-title" style="margin:0;" id="notifTitle">Notifi<span>cations</span></h1>
+      <button class="btn btn-ghost btn-sm" id="clearNotifs">Clear all</button>
+    </div>
+    <div id="notifList"></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="view" id="view-profile">
+    <div class="profile-shell">
+      <div class="profile-head">
+        <div class="avatar" id="profileAvatar">G
+          <div class="avatar-edit" id="avatarEditBtn">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg>
+          </div>
+        </div>
+        <h3 id="profileName">Guest Player</h3>
+        <p id="profilePhone">+20 100 000 0000</p>
+      </div>
+      <input type="file" id="avatarInput" accept="image/*" class="hide" />
+      <div class="stat-grid">
+        <div class="stat"><b id="statTotal">0</b><span id="statTotalLabel">Bookings</span></div>
+        <div class="stat"><b id="statPerm">0</b><span id="statPermLabel">Permanent</span></div>
+        <div class="stat"><b id="statActive">0</b><span id="statActiveLabel">Active</span></div>
+      </div>
+      <div class="menu-list">
+        <button class="menu-row" onclick="App.nav('bookings')">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span id="menuBookings">My Bookings</span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="menu-row" onclick="App.nav('notifications')">
+          <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span id="menuNotifs">Notifications</span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="menu-row" id="menuEditProfile">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span id="menuEdit">Edit Profile</span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="menu-row" id="menuLang">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg>
+          <span id="menuLanguage">Language</span>
+          <span style="font-size:12px; color:var(--red-light); font-weight:800;" id="menuLangValue">EN</span>
+        </button>
+        <button class="menu-row" id="profileAdminBtn">
+          <svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span id="menuAdmin">Admin Panel</span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="menu-row" id="profileLogoutBtn">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          <span id="menuLogout">Logout</span>
+          <svg class="arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="view" id="view-admin">
+    <div class="admin-workspace" id="adminWorkspace">
+      <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
+        <div class="admin-side-brand">
+          <span class="admin-side-mark">M</span>
+          <span><b>MARACANA</b><small>ADMIN CONTROL</small></span>
+        </div>
+        <button class="admin-side-link active" data-admin-page="overview"><i class="fa-solid fa-chart-line"></i><span>Overview</span></button>
+        <button class="admin-side-link" data-admin-page="pending"><i class="fa-regular fa-clock"></i><span>Pending bookings</span></button>
+        <button class="admin-side-link" data-admin-page="permanent"><i class="fa-solid fa-calendar-check"></i><span>Permanent bookings</span></button>
+        <button class="admin-side-link" data-admin-page="onetime"><i class="fa-regular fa-calendar"></i><span>One-time bookings</span></button>
+        <button class="admin-side-link" data-admin-page="customers"><i class="fa-solid fa-users"></i><span>Customers</span></button>
+        <button class="admin-side-link" data-admin-page="notifications"><i class="fa-regular fa-bell"></i><span>Notifications inbox</span></button>
+        <button class="admin-side-link" data-admin-page="prices"><i class="fa-solid fa-tags"></i><span>Pitch prices</span></button>
+        <button class="admin-side-link" data-admin-page="walkin"><i class="fa-solid fa-person-walking"></i><span>Walk-in booking</span></button>
+        <button class="admin-side-link" data-admin-page="settings"><i class="fa-solid fa-gear"></i><span>Settings</span></button>
+        <button class="admin-side-link admin-side-logout" id="adminSideLogout"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></button>
+      </aside>
+
+      <main class="admin-main" id="adminMain">
+        <div class="admin-bar">
+          <div>
+            <div class="admin-h1">Admin <span>Dashboard</span></div>
+            <div class="admin-sub">MARACANA ARENA · EGYPT</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="adminLogout">Exit Admin</button>
+        </div>
+        <div class="ov-grid">
+          <div class="ov-card amber">
+            <div><div class="k">Pending</div><div class="v" id="ovPending">0</div></div>
+            <div class="ov-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          </div>
+          <div class="ov-card emerald">
+            <div><div class="k">Booked</div><div class="v" id="ovBooked">0</div></div>
+            <div class="ov-icon"><svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg></div>
+          </div>
+          <div class="ov-card sky">
+            <div><div class="k">Permanent</div><div class="v" id="ovPerm">0</div></div>
+            <div class="ov-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div>
+          </div>
+          <div class="ov-card red">
+            <div><div class="k">Rejected</div><div class="v" id="ovRejected">0</div></div>
+            <div class="ov-icon"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></div>
+          </div>
+        </div>
+        <div class="tab-panel admin-visible" id="at-pending"></div>
+        <div class="tab-panel" id="at-permanent"></div>
+        <div class="tab-panel" id="at-onetime"></div>
+        <div class="tab-panel" id="at-settings">
+          <div class="admin-card">
+            <div class="sec-title" style="margin-bottom:14px;">Operating Hours</div>
+            <div class="settings-grid">
+              <div class="setting-box"><label>Opening</label><select id="setOpen"></select></div>
+              <div class="setting-box"><label>Closing</label><select id="setClose"></select></div>
+            </div>
+            <div class="setting-box mt-12"><label>Admin Phone</label><input type="tel" id="setPhone" placeholder="+20 100 000 0000" /></div>
+            <button class="btn btn-primary btn-block mt-16" id="saveSettings">Save Settings</button>
+          </div>
+        </div>
+        <div id="adminExtraPages">
+          <section class="admin-extra-page" data-admin-extra="customers">
+            <div class="admin-page-heading"><h2>Registered customers</h2><p>Everyone who has registered in this app.</p></div>
+            <div class="admin-card" id="adminAllCustomers"></div>
+          </section>
+          <section class="admin-extra-page" data-admin-extra="notifications">
+            <div class="admin-page-heading"><h2>Notifications inbox</h2><p>Booking activity and registrations from all users.</p></div>
+            <div class="admin-card" id="adminAllNotifications"></div>
+          </section>
+          <section class="admin-extra-page" data-admin-extra="prices">
+            <div class="admin-page-heading"><h2>Pitch prices</h2><p>Set a separate hourly price for each pitch.</p></div>
+            <div class="admin-card" id="adminPricePage"></div>
+          </section>
+          <section class="admin-extra-page" data-admin-extra="walkin">
+            <div class="admin-page-heading"><h2>Walk-in booking</h2><p>Create a booking for visitors at the venue.</p></div>
+            <div class="admin-card" id="adminWalkPage"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAV (user) -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-nav="home">
+      <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z"/><path d="M9 22V12h6v10"/></svg>
+      <span id="navHome">Home</span>
+    </button>
+    <button class="nav-item" data-nav="bookings">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span id="navBookings">Bookings</span>
+    </button>
+    <button class="nav-item" data-nav="notifications">
+      <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <span id="navNotifs">Notifications</span>
+      <span class="nav-badge hide" id="navBadge">0</span>
+    </button>
+    <button class="nav-item" data-nav="profile">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span id="navProfile">Profile</span>
+    </button>
+  </nav>
+
+  <!-- FOOTER (full width, below everything) -->
+  <footer class="site-footer">
+    <div class="footer-brand">MARACANA <em>ARENA</em> · Egypt</div>
+    <div class="footer-powered">Powered by <b>Manus Smart Developer</b></div>
+  </footer>
+</div>
+
+<!-- BOOKING PAGE -->
+<div id="bookingPage">
+  <div class="bp-header">
+    <button class="bp-back" id="bpBack">
+      <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div style="min-width:0;">
+      <div class="bp-title" id="bpTitle">Book Turf</div>
+      <div class="bp-sub" id="bpSub">Select options</div>
+    </div>
+  </div>
+  <div class="bp-body" id="bpBody"></div>
+</div>
+
+<!-- SHEET -->
+<div class="sheet-backdrop" id="sheetBackdrop">
+  <div class="sheet" id="sheetContent"></div>
+</div>
+
+<!-- ADMIN GATE -->
+<div id="adminGate">
+  <div class="gate-card">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#1a0f08" stroke-width="1.7"/><path d="m12 6.5 3.4 2.5-1.3 4h-4.2l-1.3-4L12 6.5Z" fill="#1a0f08"/></svg>
+    </div>
+    <h2>Admin Access</h2>
+    <p>Sign in to manage bookings, prices, and schedules.</p>
+    <div class="field"><label>Username</label><input type="text" id="gateUser" placeholder="admin" autocomplete="off" /></div>
+    <div class="field"><label>Password</label><input type="password" id="gatePass" placeholder="••••••••" /></div>
+    <button class="btn btn-primary btn-block" id="gateLogin">Sign In</button>
+    <button class="btn btn-ghost btn-block mt-8" id="gateCancel">Back to App</button>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <svg viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>
+  <p id="toastMsg">Done</p>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

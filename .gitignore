@@ -1,0 +1,34 @@
+# Dependency directories
+node_modules/
+
+# Environment files and secrets
+.env
+.env.local
+.env.*.local
+*.env
+.secrets
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build / cache outputs
+dist/
+build/
+.parcel-cache/
+.tmp/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Misc
+coverage/
